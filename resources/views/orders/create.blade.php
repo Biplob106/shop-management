@@ -16,16 +16,23 @@
 
                 <div class="form-group">
                     <label class="form-label">কাস্টমার *</label>
-                    <select name="customer_id" class="form-control" required>
-                        <option value="">-- কাস্টমার বেছে নিন --</option>
-                        @foreach($customers as $customer)
-                        <option value="{{ $customer->id }}"
-                            {{ old('customer_id') == $customer->id ? 'selected' : '' }}>
-                            {{ $customer->name }}
-                            {{ $customer->phone ? '(' . $customer->phone . ')' : '' }}
-                        </option>
-                        @endforeach
-                    </select>
+                    <div style="position:relative;display:flex;align-items:center">
+                        <select name="customer_id" class="form-control" required id="customer_select" style="padding-right:40px">
+                            <option value="">-- কাস্টমার বেছে নিন --</option>
+                            @foreach($customers as $customer)
+                            <option value="{{ $customer->id }}"
+                                {{ old('customer_id') == $customer->id ? 'selected' : '' }}>
+                                {{ $customer->name }}
+                                {{ $customer->phone ? '(' . $customer->phone . ')' : '' }}
+                            </option>
+                            @endforeach
+                        </select>
+                        <button type="button" onclick="toggleModal('customerModal')" class="btn btn-primary" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:6px 8px;border-radius:4px">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M8 4v8M4 8h8"/>
+                            </svg>
+                        </button>
+                    </div>
                     @error('customer_id')
                         <span style="color:var(--danger);font-size:12px">{{ $message }}</span>
                     @enderror
@@ -108,7 +115,136 @@ function updateRemaining() {
 
 document.getElementById('total_price').addEventListener('input', updateRemaining);
 document.getElementById('advance').addEventListener('input', updateRemaining);
+
+function toggleModal(modalId) {
+    const modal = document.getElementById(modalId);
+    modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+}
+
+async function createCustomer(e) {
+    e.preventDefault();
+    const form = e.target;
+    const formData = new FormData(form);
+
+    try {
+        const response = await fetch('{{ route("customers.store") }}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            const select = document.getElementById('customer_select');
+            const option = document.createElement('option');
+            option.value = result.customer.id;
+            option.text = result.customer.name + (result.customer.phone ? ' (' + result.customer.phone + ')' : '');
+            option.selected = true;
+            select.appendChild(option);
+
+            toggleModal('customerModal');
+            form.reset();
+
+            alert('কাস্টমার যোগ হয়েছে!');
+        } else {
+            alert('ত্রুটি: ' + JSON.stringify(result.errors));
+        }
+    } catch (error) {
+        alert('কাস্টমার যোগ করতে সমস্যা হচ্ছে');
+        console.error(error);
+    }
+}
 </script>
+
+<div id="customerModal" class="modal" style="display:none">
+    <div class="modal-content" style="max-width:500px">
+        <div class="modal-header">
+            <span class="modal-title">নতুন কাস্টমার</span>
+            <button onclick="toggleModal('customerModal')" class="btn-close">&times;</button>
+        </div>
+        <form onsubmit="createCustomer(event)">
+            @csrf
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">নাম *</label>
+                    <input type="text" name="name" class="form-control" required placeholder="কাস্টমারের নাম">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">ফোন</label>
+                    <input type="text" name="phone" class="form-control" placeholder="017XXXXXXXX">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">ঠিকানা</label>
+                    <textarea name="address" class="form-control" rows="2" placeholder="ঐচ্ছিক"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">নোট</label>
+                    <textarea name="note" class="form-control" rows="2" placeholder="ঐচ্ছিক"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" onclick="toggleModal('customerModal')" class="btn btn-outline">বাতিল</button>
+                <button type="submit" class="btn btn-primary">কাস্টমার তৈরি করুন</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+.modal-content {
+    background: white;
+    border-radius: 8px;
+    width: 100%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow: auto;
+}
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--gray-200);
+}
+.modal-title {
+    font-size: 16px;
+    font-weight: 600;
+}
+.btn-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: var(--gray-500);
+}
+.modal-body {
+    padding: 18px;
+}
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 16px 18px;
+    border-top: 1px solid var(--gray-200);
+}
+</style>
 @endpush
 
 @endsection

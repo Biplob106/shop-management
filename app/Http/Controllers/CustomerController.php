@@ -26,12 +26,21 @@ class CustomerController extends Controller
     {
         $data = $request->validate([
             'name'    => 'required|string|max:255',
-            'phone'   => 'nullable|string|max:20',
+            'phone'   => 'nullable|string|size:11',
             'address' => 'nullable|string',
             'note'    => 'nullable|string',
+        ], [
+            'phone.size' => 'ফোন নম্বর অবশ্যই ১১ ডিজিটের হতে হবে',
         ]);
 
-        Customer::create($data);
+        $customer = Customer::create($data);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'customer' => $customer
+            ]);
+        }
 
         return back()->with('success', 'কাস্টমার যোগ হয়েছে।');
     }
@@ -53,9 +62,11 @@ class CustomerController extends Controller
     {
         $data = $request->validate([
             'name'    => 'required|string|max:255',
-            'phone'   => 'nullable|string|max:20',
+            'phone'   => 'nullable|string|size:11',
             'address' => 'nullable|string',
             'note'    => 'nullable|string',
+        ], [
+            'phone.size' => 'ফোন নম্বর অবশ্যই ১১ ডিজিটের হতে হবে',
         ]);
 
         $customer->update($data);
