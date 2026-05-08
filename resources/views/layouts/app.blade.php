@@ -628,6 +628,7 @@
 
     <div class="nav-section-title">কর্মচারী</div>
 
+    @if(auth()->user()->hasRole(['super_admin','admin']))
     <a href="{{ route('employees.index') }}" class="nav-item {{ request()->routeIs('employees.*') ? 'active' : '' }}">
         <svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="5" r="3"/><path d="M2 13c0-3.3 2.7-6 6-6s6 2.7 6 6H2z"/></svg>
         কর্মচারী তালিকা
@@ -657,6 +658,7 @@
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="1" width="12" height="14" rx="1"/><path d="M5 5h6M5 8h6M5 11h4"/></svg>
         কর্মচারী লেজার
     </a>
+    @endif
 
     <div class="nav-section-title">বিক্রয়</div>
 
@@ -686,6 +688,14 @@
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="1" width="12" height="14" rx="1"/><path d="M5 5h6M5 8h6M5 11h4"/></svg>
         রিপোর্ট
     </a>
+
+    @if(auth()->user()->isSuperAdmin())
+    <div class="nav-section-title">সিস্টেম</div>
+    <a href="{{ route('users.index') }}" class="nav-item {{ request()->routeIs('users.*') ? 'active' : '' }}">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="5" r="2.5"/><path d="M1 13c0-2.8 2.2-5 5-5"/><path d="M11 9v4M9 11h4"/></svg>
+        ব্যবহারকারী
+    </a>
+    @endif
 </aside>
 
 <header class="header">
@@ -697,7 +707,17 @@
         </button>
         <div class="header-title">@yield('page-title', 'ড্যাশবোর্ড')</div>
     </div>
-    <div class="date-badge">{{ \Carbon\Carbon::now()->locale('bn')->isoFormat('D MMMM, YYYY') }}</div>
+    <div class="flex items-center gap-2">
+        <div class="date-badge">{{ \Carbon\Carbon::now()->locale('bn')->isoFormat('D MMMM, YYYY') }}</div>
+        <div style="display:flex;align-items:center;gap:8px;padding:4px 10px;background:#f3f4f6;border-radius:20px;font-size:12px;color:#374151;">
+            <span style="font-weight:500">{{ auth()->user()->name }}</span>
+            <span style="background:{{ auth()->user()->isSuperAdmin() ? '#eff6ff' : (auth()->user()->isAdmin() ? '#fffbeb' : '#f3f4f6') }};color:{{ auth()->user()->isSuperAdmin() ? '#2563eb' : (auth()->user()->isAdmin() ? '#d97706' : '#4b5563') }};padding:1px 7px;border-radius:12px;font-size:11px;">{{ auth()->user()->roleLabel() }}</span>
+        </div>
+        <form method="POST" action="{{ route('logout') }}" style="margin:0">
+            @csrf
+            <button type="submit" style="background:none;border:1px solid #e5e7eb;padding:4px 12px;border-radius:6px;font-family:inherit;font-size:12px;color:#6b7280;cursor:pointer;" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='none'">লগআউট</button>
+        </form>
+    </div>
 </header>
 
 
